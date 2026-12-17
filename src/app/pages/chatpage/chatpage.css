@@ -1,0 +1,75 @@
+:host {
+  display: block;
+}
+
+.hero {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-image: url('../../landing-page/asset/img/Dreamy Pastel Skyline at Sunset.png');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  position: relative;
+  isolation: isolate;
+}
+
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(110deg, rgba(255, 247, 255, 0.96) 0%, rgba(255, 247, 255, 0.78) 46%, rgba(83, 27, 112, 0.22) 100%),
+    linear-gradient(180deg, rgba(46, 10, 72, 0.12), transparent 28%);
+}
+
+.navbar {
+   background: linear-gradient(110deg, rgba(111, 54, 111, 0.95), rgba(211, 201, 211, 0.72) 48%, rgba(40, 3, 59, 0.2));
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  padding: 0.8rem 4%;
+}
+
+.navbar-brand {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.55rem;
+  color: white;
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+.brand-mark,
+.card-icon,
+.point-icon {
+  align-items: center;
+  display: inline-flex;
+  justify-content: center;
+}
+
+.brand-mark {
+  color: #f9c9ff;
+  font-size: 1.5rem;
+}
+
+.nav-link {
+  transition: all 0.2s ease;
+  border-radius: 6px;
+  padding: 8px 16px;
+  color: #600566;
+  font-weight: bold;
+}
+
+.navbar-nav .nav-link.active {
+  color: rgb(94, 11, 110);
+}
+
+.nav-link:hover {
+  background-color: rgba(194, 51, 139, 0.15);
+}
+
+.navbar-nav .nav-link.active:hover {
+  color: #37183d;
+  transform: translateY(-1px);
+}
