@@ -3,6 +3,7 @@ import { LandingPage } from './landing-page/landing-page';
 import { RegisterPage } from './register-page/register-page';
 import { About } from './about/about';
 import { Login } from './page/login/login';
+import { Chatpage } from './pages/chatpage/chatpage';
 
 export const routes: Routes = [
     { path: '',
@@ -18,6 +19,10 @@ export const routes: Routes = [
     {
         path:'login',
         component:Login
+    },
+    {
+        path:'chatpage',
+        component:Chatpage
     }
 
 ];
