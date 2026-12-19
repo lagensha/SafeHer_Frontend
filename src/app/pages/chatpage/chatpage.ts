@@ -7,4 +7,5 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
   styleUrl: './chatpage.css',
   templateUrl: './chatpage.html',
 })
+
 export class Chatpage {}
