@@ -18,4 +18,9 @@ describe('Chatpage', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('should link Home to the configured landing route', () => {
+    const homeLink = fixture.nativeElement.querySelector('.navbar-nav a') as HTMLAnchorElement;
+    expect(homeLink.getAttribute('href')).toBe('/');
+  });
 });
