@@ -15,7 +15,7 @@ export class ChatService{
 
     constructor(){
         this.client= new Client({
-            brokerURL: 'ws://localhost:8080/ws',
+            brokerURL: 'ws://localhost:8081/ws',
             reconnectDelay: 5000,
             onConnect: ()=>{
             this.client.subscribe('/topic/messages', (message: IMessage)=>{
