@@ -6,11 +6,27 @@
         <span>💜SafeHer</span>
       </a>
 
-     <div class="container py-4" style="max-width: 600px;">
+      <button class="navbar-toggler" type="button"
+              data-bs-toggle="collapse" data-bs-target="#navbarNavAltMarkup"
+              aria-controls="navbarNavAltMarkup" aria-expanded="false"
+              aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon" aria-hidden="true"></span>
+      </button>
+
+      <div class="collapse navbar-collapse" id="navbarNavAltMarkup">
+        <div class="navbar-nav ms-auto">
+          <a class="nav-link" routerLink="/" routerLinkActive="active">Home</a>
+          <a class="nav-link" routerLink="/about" routerLinkActive="active">About</a>
+          <a class="nav-link" routerLink="/login" routerLinkActive="active">Login</a>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container py-4" style="max-width: 600px;">
     <div class="card shadow-sm">
       <div class="card-header fw-bold">SafeHer Chat</div>
 
-      
       <div class="card-body chat-box"
            [class.dragging]="isDragging"
            (dragover)="onDragOver($event)"
@@ -33,14 +49,13 @@
         <div *ngIf="isDragging" class="drop-hint">Drop photo here</div>
       </div>
 
-      <div class="card-footer">
+           <div class="card-footer">
         <div class="mb-2 text-center" [hidden]="!cameraOpen">
           <video #video autoplay playsinline class="w-100 rounded mb-2"></video>
           <button class="btn btn-success btn-sm me-2" (click)="capturePhoto()">Capture</button>
           <button class="btn btn-secondary btn-sm" (click)="closeCamera()">Cancel</button>
         </div>
 
-     
         <div *ngIf="selectedImage" class="position-relative d-inline-block mb-2">
           <img [src]="selectedImage" class="preview-img rounded" alt="preview" />
           <button class="btn btn-danger btn-sm remove-btn" (click)="removeImage()">&times;</button>
@@ -60,4 +75,4 @@
       </div>
     </div>
   </div>
-</div> 
+</div>
