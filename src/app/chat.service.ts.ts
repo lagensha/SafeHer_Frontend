@@ -1,5 +1,5 @@
 import {Injectable} from '@angular/core';
-import {Client,IMessage} from '@stomp/stompjs';
+import {Client,IMessage, StompSubscription} from '@stomp/stompjs';
 import {Subject} from 'rxjs';
 
 export interface ChatMessage{
@@ -11,6 +11,7 @@ export interface ChatMessage{
 @Injectable({ providedIn: 'root' })
 export class ChatService{
     private client: Client;
+    private subscription?:StompSubscription;
     private messageSubject = new Subject<ChatMessage>();
     message$ = this.messageSubject.asObservable();
 
@@ -20,11 +21,11 @@ export class ChatService{
             reconnectDelay: 5000,
             splitLargeFrames: true,
             onConnect: ()=>{
-            this.client.subscribe('/topic/messages', (message: IMessage)=>{
-               this.messageSubject.next(JSON.parse(message.body));
-
-            });
-        },
+                this.subscription?.unsubscribe();
+                this.subscription = this.client.subscribe('/topic/messages', (message: IMessage)=>{
+                    this.messageSubject.next(JSON.parse(message.body));
+                });
+            },
     });
  }
 
