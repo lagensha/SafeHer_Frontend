@@ -1,6 +1,7 @@
-import { Component } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { ChatMessage } from '../../chat.service.ts';
 
 
 @Component({
@@ -10,4 +11,7 @@ import { FormsModule } from '@angular/forms';
   templateUrl: './chatpage.html',
 })
 
-export class Chatpage {}
+export class Chatpage {
+
+  
+}
