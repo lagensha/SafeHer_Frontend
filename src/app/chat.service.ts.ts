@@ -6,9 +6,10 @@ export interface ChatMessage{
     sender: string;
     content: string;
 }
+
 @Injectable({ providedIn: 'root' })
 export class ChatService{
-    readonly client = new Client();
+    private client: Client;
     private messageSubject = new Subject<ChatMessage>();
     message$ = this.messageSubject.asObservable();
 
@@ -24,9 +25,11 @@ export class ChatService{
         },
     });
  }
+
  connect(){
     if(!this.client.active) this.client.activate();
  }
+
  disconnect(){
     this.client.deactivate();
 }
@@ -34,6 +37,6 @@ export class ChatService{
     this.client.publish({
         destination: '/app/sendMessage',
         body: JSON.stringify(message),
-    })
-}
+    });
+ }
 }
