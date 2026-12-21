@@ -1,12 +1,12 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
-import { RouterLink, RouterLinkActive } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { ChatMessage } from '../../chat.service.ts';
 import { Subscription } from 'rxjs';
 import { ChatService } from '../../chat.service.ts';
+import { CommonModule } from '@angular/common';
 
 @Component({
-  imports: [RouterLink, RouterLinkActive, FormsModule],
+  imports: [CommonModule, FormsModule],
   selector: 'app-chatpage',
   styleUrl: './chatpage.css',
   templateUrl: './chatpage.html',
