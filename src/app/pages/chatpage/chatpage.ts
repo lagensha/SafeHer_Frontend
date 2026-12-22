@@ -1,73 +1,107 @@
-import { Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, ElementRef, Injector, OnDestroy, OnInit, ViewChild, afterNextRender, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink, RouterLinkActive } from '@angular/router';
-import { Subscription } from 'rxjs';
+import { firstValueFrom, Subscription } from 'rxjs';
 import { ChatMessage, ChatService } from '../../chat.service.ts';
+
+interface Pending {
+  file: File;
+  preview: string;
+  isVideo: boolean;
+}
+
+const MAX_FILES = 10;
+const MAX_SIZE = 50 * 1024 * 1024;
 
 @Component({
   selector: 'app-chatpage',
-  imports: [CommonModule, FormsModule, RouterLink, RouterLinkActive],
+  imports: [FormsModule, RouterLink, RouterLinkActive],
   styleUrl: './chatpage.css',
   templateUrl: './chatpage.html',
 })
 export class Chatpage implements OnInit, OnDestroy {
-  messages: ChatMessage[] = [];
-  sender = '';
-  content = '';
-  selectedImage: string | null = null;
-  isDragging = false;
-  cameraOpen = false;
+  chat = inject(ChatService);
+  private injector = inject(Injector);
+
+  // signals: value eka wenas wena gaman screen eka update wenawa
+  messages = signal<ChatMessage[]>([]);
+  pending = signal<Pending[]>([]);
+  sender = signal('');
+  content = signal('');
+  error = signal('');
+  sending = signal(false);
+  isDragging = signal(false);
+  cameraOpen = signal(false);
 
   @ViewChild('video') videoRef!: ElementRef<HTMLVideoElement>;
+  @ViewChild('box') boxRef!: ElementRef<HTMLElement>;
   private stream?: MediaStream;
   private sub?: Subscription;
 
-  constructor(private chatService: ChatService) {}
-
   ngOnInit() {
-    // this.chatService.connect();
-    this.sub = this.chatService.message$.subscribe(
-    (message: ChatMessage) => {
-      this.messages.push(message);
-    }
-  );
-   this.chatService.connect();
-}
+    this.sub = this.chat.message$.subscribe((m) => {
+      this.messages.update((list) => [...list, m]);
+      afterNextRender(() => this.scrollDown(), { injector: this.injector });
+    });
+    this.chat.connect();
+  }
 
-  
+  scrollDown() {
+    const box = this.boxRef.nativeElement;
+    box.scrollTop = box.scrollHeight;
+  }
+
   onFileSelected(event: Event) {
     const input = event.target as HTMLInputElement;
-    if (input.files?.length) {
-      this.processFile(input.files[0]);
-    }
-    input.value = ''; // same photo aye select karanna puluwan wenna
+    this.addFiles(Array.from(input.files ?? []));
+    input.value = '';
   }
 
-  
   onDragOver(e: DragEvent) {
     e.preventDefault();
-    this.isDragging = true;
-  }
-  onDragLeave(e: DragEvent) {
-    e.preventDefault();
-    this.isDragging = false;
-  }
-  onDrop(e: DragEvent) {
-    e.preventDefault();
-    this.isDragging = false;
-    const file = e.dataTransfer?.files?.[0];
-    if (file) this.processFile(file);
+    this.isDragging.set(true);
   }
 
-  
+  onDragLeave(e: DragEvent) {
+    const box = e.currentTarget as HTMLElement;
+    if (!box.contains(e.relatedTarget as Node)) this.isDragging.set(false);
+  }
+
+  onDrop(e: DragEvent) {
+    e.preventDefault();
+    this.isDragging.set(false);
+    this.addFiles(Array.from(e.dataTransfer?.files ?? []));
+  }
+
+  private addFiles(files: File[]) {
+    this.error.set('');
+    for (const file of files) {
+      const isVideo = file.type.startsWith('video/');
+      if (!isVideo && !file.type.startsWith('image/')) {
+        this.error.set('Only photos and videos can be added.');
+      } else if (file.size > MAX_SIZE) {
+        this.error.set(`${file.name} is larger than 50 MB.`);
+      } else if (this.pending().length >= MAX_FILES) {
+        this.error.set(`You can send up to ${MAX_FILES} files at once.`);
+      } else {
+        const item = { file, isVideo, preview: URL.createObjectURL(file) };
+        this.pending.update((list) => [...list, item]);
+      }
+    }
+  }
+
+  remove(item: Pending) {
+    URL.revokeObjectURL(item.preview);
+    this.pending.update((list) => list.filter((p) => p !== item));
+  }
+
   async openCamera() {
     try {
       this.stream = await navigator.mediaDevices.getUserMedia({ video: true });
       this.videoRef.nativeElement.srcObject = this.stream;
-      this.cameraOpen = true;
+      this.cameraOpen.set(true);
     } catch {
-      alert('Camera access denied or not available');
+      this.error.set('Camera is blocked or not available. Check browser permissions.');
     }
   }
 
@@ -77,59 +111,46 @@ export class Chatpage implements OnInit, OnDestroy {
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
     canvas.getContext('2d')!.drawImage(video, 0, 0);
-    this.resizeImage(canvas.toDataURL('image/jpeg'));
+    canvas.toBlob((blob) => {
+      if (blob) this.addFiles([new File([blob], 'camera.jpg', { type: 'image/jpeg' })]);
+    }, 'image/jpeg', 0.85);
     this.closeCamera();
   }
 
   closeCamera() {
     this.stream?.getTracks().forEach((t) => t.stop());
-    this.cameraOpen = false;
+    this.cameraOpen.set(false);
   }
 
+  async send() {
+    const sender = this.sender().trim();
+    const content = this.content().trim();
+    const items = this.pending();
+    if (this.sending()) return;
+    if (!sender) return this.error.set('Enter your name first.');
+    if (!content && !items.length) return;
+    if (!this.chat.connected()) return this.error.set('Not connected yet. Try again in a moment.');
 
-  private processFile(file: File) {
-    if (!file.type.startsWith('image/')) {
-      alert('Please select an image file');
-      return;
+    this.sending.set(true);
+    this.error.set('');
+    try {
+      const attachments = items.length
+        ? await firstValueFrom(this.chat.upload(items.map((p) => p.file)))
+        : [];
+      this.chat.send({ sender, content, attachments });
+      this.content.set('');
+      items.forEach((p) => this.remove(p));
+    } catch {
+      this.error.set('Could not send. Check the files and try again.');
+    } finally {
+      this.sending.set(false);
     }
-    const reader = new FileReader();
-    reader.onload = () => this.resizeImage(reader.result as string);
-    reader.readAsDataURL(file);
-  }
-
-  private resizeImage(dataUrl: string) {
-    const img = new Image();
-    img.onload = () => {
-      const maxSize = 800;
-      const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
-      const canvas = document.createElement('canvas');
-      canvas.width = img.width * scale;
-      canvas.height = img.height * scale;
-      canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height);
-      this.selectedImage = canvas.toDataURL('image/jpeg', 0.7);
-    };
-    img.src = dataUrl;
-  }
-
-  removeImage() {
-    this.selectedImage = null;
-  }
-
-  send() {
-    if (!this.sender.trim()) return;
-    if (!this.content.trim() && !this.selectedImage) return;
-    this.chatService.send({
-      sender: this.sender,
-      content: this.content,
-      image: this.selectedImage ?? undefined,
-    });
-    this.content = '';
-    this.selectedImage = null;
   }
 
   ngOnDestroy() {
     this.closeCamera();
+    this.pending().forEach((p) => URL.revokeObjectURL(p.preview));
     this.sub?.unsubscribe();
-    this.chatService.disconnect();
+    this.chat.disconnect();
   }
 }

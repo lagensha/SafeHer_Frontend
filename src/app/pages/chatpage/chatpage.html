@@ -3,79 +3,94 @@
     <div class="container-fluid">
       <a class="navbar-brand" routerLink="/" aria-label="SafeHer home">
         <span class="brand-mark"><i class="bi bi-shield-heart-fill" aria-hidden="true"></i></span>
-        <span>💜SafeHer</span>
+        <span>SafeHer</span>
       </a>
-
-      <button class="navbar-toggler" type="button"
-              data-bs-toggle="collapse" data-bs-target="#navbarNavAltMarkup"
-              aria-controls="navbarNavAltMarkup" aria-expanded="false"
-              aria-label="Toggle navigation">
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
+              data-bs-target="#nav" aria-controls="nav" aria-expanded="false" aria-label="Toggle navigation">
         <span class="navbar-toggler-icon" aria-hidden="true"></span>
       </button>
-
-      <div class="collapse navbar-collapse" id="navbarNavAltMarkup">
+      <div class="collapse navbar-collapse" id="nav">
         <div class="navbar-nav ms-auto">
-          <a class="nav-link" routerLink="/" routerLinkActive="active">Home</a>
+          <a class="nav-link" routerLink="/">Home</a>
           <a class="nav-link" routerLink="/about" routerLinkActive="active">About</a>
           <a class="nav-link" routerLink="/login" routerLinkActive="active">Login</a>
         </div>
       </div>
     </div>
   </nav>
-    <div class="container py-4" style="max-width: 600px;">
-    <div class="card shadow-sm">
-      <div class="card-header fw-bold">SafeHer Chat</div>
 
-      <!-- Messages (drag and drop zone) -->
-      <div class="card-body chat-box"
-           [class.dragging]="isDragging"
-           (dragover)="onDragOver($event)"
-           (dragleave)="onDragLeave($event)"
-           (drop)="onDrop($event)">
+  <section class="sf-chat">
+    <header class="sf-head">
+      <div>
+        <h1>SafeHer Chat</h1>
+        <small>{{ chat.connected() ? '● Connected' : '○ Connecting…' }}</small>
+      </div>
+      <input class="form-control sf-name" placeholder="Your name" aria-label="Your name"
+             [ngModel]="sender()" (ngModelChange)="sender.set($event)" />
+    </header>
 
-        <div *ngFor="let m of messages"
-             class="mb-2 d-flex"
-             [class.justify-content-end]="m.sender === sender">
-          <div class="msg px-3 py-2 rounded"
-               [class.bg-primary]="m.sender === sender"
-               [class.text-white]="m.sender === sender"
-               [class.bg-light]="m.sender !== sender">
-            <small class="d-block fw-semibold">{{ m.sender }}</small>
-            <img *ngIf="m.image" [src]="m.image" class="chat-img mb-1" alt="photo" />
-            <div *ngIf="m.content">{{ m.content }}</div>
+    <div #box class="sf-box" [class.dragging]="isDragging()"
+         (dragover)="onDragOver($event)" (dragleave)="onDragLeave($event)" (drop)="onDrop($event)">
+      @for (m of messages(); track $index) {
+        <div class="sf-row" [class.mine]="m.sender === sender().trim()">
+          <div class="sf-msg">
+            <small>{{ m.sender }}</small>
+            @if (m.attachments?.length) {
+              <div class="sf-media">
+                @for (a of m.attachments; track a.url) {
+                  @if (a.type === 'video') {
+                    <video [src]="a.url" controls preload="metadata" (loadedmetadata)="scrollDown()"></video>
+                  } @else {
+                    <a [href]="a.url" target="_blank" rel="noopener">
+                      <img [src]="a.url" alt="Shared photo" (load)="scrollDown()" />
+                    </a>
+                  }
+                }
+              </div>
+            }
+            @if (m.content) { <div>{{ m.content }}</div> }
           </div>
         </div>
-
-        <div *ngIf="isDragging" class="drop-hint">Drop photo here</div>
-      </div>
-
-      <div class="card-footer">
-        <!-- Camera panel -->
-        <div class="mb-2 text-center" [hidden]="!cameraOpen">
-          <video #video autoplay playsinline class="w-100 rounded mb-2"></video>
-          <button class="btn btn-success btn-sm me-2" (click)="capturePhoto()">Capture</button>
-          <button class="btn btn-secondary btn-sm" (click)="closeCamera()">Cancel</button>
-        </div>
-
-        <!-- Selected image preview -->
-        <div *ngIf="selectedImage" class="position-relative d-inline-block mb-2">
-          <img [src]="selectedImage" class="preview-img rounded" alt="preview" />
-          <button class="btn btn-danger btn-sm remove-btn" (click)="removeImage()">&times;</button>
-        </div>
-
-        <input class="form-control mb-2" placeholder="Your name" [(ngModel)]="sender" />
-
-        <div class="input-group">
-          <!-- hidden file input -->
-          <input #fileInput type="file" accept="image/*" hidden (change)="onFileSelected($event)" />
-          <button class="btn btn-outline-secondary" type="button" (click)="fileInput.click()" title="Upload photo">📎</button>
-          <button class="btn btn-outline-secondary" type="button" (click)="openCamera()" title="Take photo">📷</button>
-
-          <input class="form-control" placeholder="Type a message..."
-                 [(ngModel)]="content" (keyup.enter)="send()" />
-          <button class="btn btn-primary" (click)="send()">Send</button>
-        </div>
-      </div>
+      } @empty {
+        <p class="sf-empty">No messages yet. Say hello, or drop photos and videos here.</p>
+      }
     </div>
-  </div>
-</div> 
+
+    <footer class="sf-foot">
+      <div class="text-center mb-2" [hidden]="!cameraOpen()">
+        <video #video autoplay playsinline class="w-100 rounded mb-2"></video>
+        <button class="btn sf-btn me-2" type="button" (click)="capturePhoto()">Take photo</button>
+        <button class="btn btn-light" type="button" (click)="closeCamera()">Close camera</button>
+      </div>
+
+      @if (pending().length) {
+        <div class="sf-tray">
+          @for (p of pending(); track p.preview) {
+            <div class="sf-thumb">
+              @if (p.isVideo) { <video [src]="p.preview" muted></video> }
+              @else { <img [src]="p.preview" [alt]="p.file.name" /> }
+              <button type="button" (click)="remove(p)" aria-label="Remove file">&times;</button>
+            </div>
+          }
+        </div>
+      }
+
+      @if (error()) { <div class="sf-error" role="alert">{{ error() }}</div> }
+
+      <div class="sf-compose">
+        <input #fileInput type="file" accept="image/*,video/*" multiple hidden (change)="onFileSelected($event)" />
+        <button class="sf-icon" type="button" (click)="fileInput.click()" aria-label="Add photos or videos">
+          <i class="bi bi-paperclip"></i>
+        </button>
+        <button class="sf-icon" type="button" (click)="openCamera()" aria-label="Open camera">
+          <i class="bi bi-camera"></i>
+        </button>
+        <input class="form-control" placeholder="Type a message" aria-label="Message"
+               [ngModel]="content()" (ngModelChange)="content.set($event)" (keyup.enter)="send()" />
+        <button class="btn sf-btn" type="button" (click)="send()" [disabled]="sending()">
+          {{ sending() ? 'Sending…' : 'Send' }}
+        </button>
+      </div>
+    </footer>
+  </section>
+</div>
