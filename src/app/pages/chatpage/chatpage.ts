@@ -39,6 +39,8 @@ export class Chatpage implements OnInit, OnDestroy {
   private sub?: Subscription;
 
   ngOnInit() {
+    const savedName = localStorage.getItem('safeher-chat-name');
+    if (savedName) this.sender.set(savedName);
     this.sub = this.chat.message$.subscribe((m) => {
       this.messages.update((list) => [...list, m]);
       afterNextRender(() => this.scrollDown(), { injector: this.injector });
@@ -47,8 +49,15 @@ export class Chatpage implements OnInit, OnDestroy {
   }
 
   scrollDown() {
-    const box = this.boxRef.nativeElement;
-    box.scrollTop = box.scrollHeight;
+    const box = this.boxRef?.nativeElement;
+    if (box) box.scrollTop = box.scrollHeight;
+  }
+
+  setSender(value: string) {
+    this.sender.set(value);
+    const name = value.trim();
+    if (name) localStorage.setItem('safeher-chat-name', name);
+    else localStorage.removeItem('safeher-chat-name');
   }
 
   onFileSelected(event: Event) {
@@ -95,9 +104,22 @@ export class Chatpage implements OnInit, OnDestroy {
     this.pending.update((list) => list.filter((p) => p !== item));
   }
 
+  clearPending() {
+    this.pending().forEach((item) => URL.revokeObjectURL(item.preview));
+    this.pending.set([]);
+  }
+
   async openCamera() {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      this.error.set('Camera access is not supported by this browser.');
+      return;
+    }
     try {
-      this.stream = await navigator.mediaDevices.getUserMedia({ video: true });
+      this.stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'environment' },
+        audio: false,
+      });
+      this.error.set('');
       this.videoRef.nativeElement.srcObject = this.stream;
       this.cameraOpen.set(true);
     } catch {
@@ -107,6 +129,10 @@ export class Chatpage implements OnInit, OnDestroy {
 
   capturePhoto() {
     const video = this.videoRef.nativeElement;
+    if (!video.videoWidth || !video.videoHeight) {
+      this.error.set('The camera is still starting. Please try again.');
+      return;
+    }
     const canvas = document.createElement('canvas');
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;

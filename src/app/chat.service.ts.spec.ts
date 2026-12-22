@@ -1,12 +1,15 @@
 import { TestBed } from '@angular/core/testing';
-import { ChatServiceTs } from './chat.service.ts';
+import { provideHttpClient } from '@angular/common/http';
+import { ChatService } from './chat.service.ts';
 
-describe('ChatServiceTs', () => {
-  let service: ChatServiceTs;
+describe('ChatService', () => {
+  let service: ChatService;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({});
-    service = TestBed.inject(ChatServiceTs);
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient()],
+    });
+    service = TestBed.inject(ChatService);
   });
 
   it('should be created', () => {

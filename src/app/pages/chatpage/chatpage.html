@@ -21,20 +21,35 @@
 
   <section class="sf-chat">
     <header class="sf-head">
-      <div>
-        <h1>SafeHer Chat</h1>
-        <small>{{ chat.connected() ? '● Connected' : '○ Connecting…' }}</small>
+      <div class="sf-heading">
+        <span class="sf-avatar" aria-hidden="true"><i class="bi bi-shield-heart-fill"></i></span>
+        <div>
+          <h1>SafeHer Chat</h1>
+          <small [class.offline]="!chat.connected()">
+            <span class="status-dot"></span>
+            {{ chat.connected() ? 'Connected' : 'Connecting…' }}
+          </small>
+        </div>
       </div>
-      <input class="form-control sf-name" placeholder="Your name" aria-label="Your name"
-             [ngModel]="sender()" (ngModelChange)="sender.set($event)" />
+      <label class="sf-name-wrap">
+        <span>Display name</span>
+        <input class="form-control sf-name" placeholder="Your name" aria-label="Your display name"
+               [ngModel]="sender()" (ngModelChange)="setSender($event)" maxlength="40" />
+      </label>
     </header>
 
     <div #box class="sf-box" [class.dragging]="isDragging()"
          (dragover)="onDragOver($event)" (dragleave)="onDragLeave($event)" (drop)="onDrop($event)">
+      @if (isDragging()) {
+        <div class="sf-drop-overlay" aria-hidden="true">
+          <i class="bi bi-cloud-arrow-up"></i>
+          <strong>Drop to add photos or videos</strong>
+        </div>
+      }
       @for (m of messages(); track $index) {
         <div class="sf-row" [class.mine]="m.sender === sender().trim()">
           <div class="sf-msg">
-            <small>{{ m.sender }}</small>
+            <small class="sf-sender">{{ m.sender }}</small>
             @if (m.attachments?.length) {
               <div class="sf-media">
                 @for (a of m.attachments; track a.url) {
@@ -48,47 +63,78 @@
                 }
               </div>
             }
-            @if (m.content) { <div>{{ m.content }}</div> }
+            @if (m.content) { <div class="sf-bubble-text">{{ m.content }}</div> }
           </div>
         </div>
       } @empty {
-        <p class="sf-empty">No messages yet. Say hello, or drop photos and videos here.</p>
+        <div class="sf-empty">
+          <span><i class="bi bi-chat-heart"></i></span>
+          <strong>Start a conversation</strong>
+          <p>Say hello or share a photo or video.</p>
+        </div>
       }
     </div>
 
     <footer class="sf-foot">
-      <div class="text-center mb-2" [hidden]="!cameraOpen()">
-        <video #video autoplay playsinline class="w-100 rounded mb-2"></video>
-        <button class="btn sf-btn me-2" type="button" (click)="capturePhoto()">Take photo</button>
-        <button class="btn btn-light" type="button" (click)="closeCamera()">Close camera</button>
-      </div>
-
-      @if (pending().length) {
-        <div class="sf-tray">
-          @for (p of pending(); track p.preview) {
-            <div class="sf-thumb">
-              @if (p.isVideo) { <video [src]="p.preview" muted></video> }
-              @else { <img [src]="p.preview" [alt]="p.file.name" /> }
-              <button type="button" (click)="remove(p)" aria-label="Remove file">&times;</button>
-            </div>
-          }
+      @if (cameraOpen()) {
+        <div class="sf-camera">
+          <video #video autoplay playsinline muted></video>
+          <div class="sf-camera-actions">
+            <button class="btn sf-btn" type="button" (click)="capturePhoto()">
+              <i class="bi bi-camera-fill"></i> Take photo
+            </button>
+            <button class="btn sf-camera-close" type="button" (click)="closeCamera()">Close</button>
+          </div>
         </div>
       }
 
-      @if (error()) { <div class="sf-error" role="alert">{{ error() }}</div> }
+      @if (pending().length) {
+        <div class="sf-tray-wrap">
+          <div class="sf-tray-title">
+            <span>{{ pending().length }} {{ pending().length === 1 ? 'file' : 'files' }} ready</span>
+            <button type="button" (click)="clearPending()" [disabled]="sending()">Clear all</button>
+          </div>
+          <div class="sf-tray" aria-label="Selected files">
+            @for (p of pending(); track p.preview) {
+              <div class="sf-thumb">
+                @if (p.isVideo) {
+                  <video [src]="p.preview" muted></video>
+                  <span class="sf-video-badge"><i class="bi bi-play-fill"></i></span>
+                } @else {
+                  <img [src]="p.preview" [alt]="p.file.name" />
+                }
+                <button type="button" (click)="remove(p)" aria-label="Remove {{ p.file.name }}">×</button>
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+      @if (error()) {
+        <div class="sf-error" role="alert" aria-live="polite">
+          <i class="bi bi-exclamation-circle-fill"></i>
+          <span>{{ error() }}</span>
+        </div>
+      }
 
       <div class="sf-compose">
         <input #fileInput type="file" accept="image/*,video/*" multiple hidden (change)="onFileSelected($event)" />
         <button class="sf-icon" type="button" (click)="fileInput.click()" aria-label="Add photos or videos">
-          <i class="bi bi-paperclip"></i>
+          <i class="bi bi-paperclip" aria-hidden="true"></i>
         </button>
         <button class="sf-icon" type="button" (click)="openCamera()" aria-label="Open camera">
-          <i class="bi bi-camera"></i>
+          <i class="bi bi-camera" aria-hidden="true"></i>
         </button>
         <input class="form-control" placeholder="Type a message" aria-label="Message"
                [ngModel]="content()" (ngModelChange)="content.set($event)" (keyup.enter)="send()" />
-        <button class="btn sf-btn" type="button" (click)="send()" [disabled]="sending()">
-          {{ sending() ? 'Sending…' : 'Send' }}
+        <button class="btn sf-send" type="button" (click)="send()" [disabled]="sending()">
+          @if (sending()) {
+            <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+            <span class="sf-send-label">Sending</span>
+          } @else {
+            <i class="bi bi-send-fill" aria-hidden="true"></i>
+            <span class="sf-send-label">Send</span>
+          }
         </button>
       </div>
     </footer>
