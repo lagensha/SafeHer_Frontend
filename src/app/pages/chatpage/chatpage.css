@@ -1,56 +1,79 @@
 :host {
-    --purple: #6f35a5;
-    --purple-dark: #4d1f75;
-    --purple-soft: #f4eef9;
-    --ink: #2f2040;
-    --muted: #776887;
-    --line: #e8dfef;
+  display: block;
 }
 
 .hero {
-    min-height: 100dvh;
-    background:
-        radial-gradient(circle at top left, rgba(189, 145, 220, 0.22), transparent 28rem),
-        linear-gradient(145deg, #fbf9fd 0%, #f6effa 100%);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-image: url('../../landing-page/asset/img/Dreamy Pastel Skyline at Sunset.png');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  position: relative;
+  isolation: isolate;
 }
 
-.hero > .navbar {
-    min-height: 64px;
-    padding: 0.55rem clamp(1rem, 4vw, 3rem);
-    background: rgba(255, 255, 255, 0.82);
-    border-bottom: 1px solid rgba(111, 53, 165, 0.08);
-    backdrop-filter: blur(14px);
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(110deg, rgba(255, 247, 255, 0.96) 0%, rgba(255, 247, 255, 0.78) 46%, rgba(83, 27, 112, 0.22) 100%),
+    linear-gradient(180deg, rgba(46, 10, 72, 0.12), transparent 28%);
+}
+
+.navbar {
+   background: linear-gradient(110deg, rgba(111, 54, 111, 0.95), rgba(211, 201, 211, 0.72) 48%, rgba(40, 3, 59, 0.2));
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  padding: 0.8rem 4%;
 }
 
 .navbar-brand {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.55rem;
-    color: var(--purple-dark);
-    font-weight: 800;
+  align-items: center;
+  display: inline-flex;
+  gap: 0.55rem;
+  color: white;
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.brand-mark,
+.card-icon,
+.point-icon {
+  align-items: center;
+  display: inline-flex;
+  justify-content: center;
 }
 
 .brand-mark {
-    display: grid;
-    width: 38px;
-    height: 38px;
-    place-items: center;
-    border-radius: 12px;
-    background: linear-gradient(135deg, #8144b3, #54217f);
-    color: #fff;
-    box-shadow: 0 8px 18px rgba(111, 53, 165, 0.22);
+  color: #f9c9ff;
+  font-size: 1.5rem;
 }
 
 .nav-link {
-    color: var(--ink);
-    font-weight: 600;
+  transition: all 0.2s ease;
+  border-radius: 6px;
+  padding: 8px 16px;
+  color: #600566;
+  font-weight: bold;
 }
 
-.nav-link.active,
+.navbar-nav .nav-link.active {
+  color: rgb(94, 11, 110);
+}
+
 .nav-link:hover {
-    color: var(--purple);
+  background-color: rgba(194, 51, 139, 0.15);
 }
 
+.navbar-nav .nav-link.active:hover {
+  color: #37183d;
+  transform: translateY(-1px);
+}
 .sf-chat {
     width: min(760px, calc(100% - 2rem));
     height: calc(100dvh - 96px);
