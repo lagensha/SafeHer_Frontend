@@ -179,4 +179,17 @@ export class Chatpage implements OnInit, OnDestroy {
     this.sub?.unsubscribe();
     this.chat.disconnect();
   }
+
+  private getLocation(): Promise<GeolocationCoordinates | null>{
+    return new Promise((resolve)=>{
+      if(!navigator.geolocation)
+        return resolve(null);
+        navigator.geolocation.getCurrentPosition(
+          (pos) => resolve(pos.coords),
+          () => resolve(null),
+          {enableHighAccuracy: true, timeout:8000, maximumAge: 10000}
+        ); 
+    });
+  }
 }
+
