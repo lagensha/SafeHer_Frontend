@@ -23,7 +23,6 @@ export class Chatpage implements OnInit, OnDestroy {
   chat = inject(ChatService);
   private injector = inject(Injector);
 
-  // signals: value eka wenas wena gaman screen eka update wenawa
   messages = signal<ChatMessage[]>([]);
   pending = signal<Pending[]>([]);
   sender = signal('');
@@ -37,6 +36,7 @@ export class Chatpage implements OnInit, OnDestroy {
   @ViewChild('box') boxRef!: ElementRef<HTMLElement>;
   private stream?: MediaStream;
   private sub?: Subscription;
+  private locationSent = false;
 
   ngOnInit() {
     const savedName = localStorage.getItem('safeher-chat-name');
@@ -159,11 +159,11 @@ export class Chatpage implements OnInit, OnDestroy {
 
     this.sending.set(true);
     this.error.set('');
-    try {
+  try {
       const attachments = items.length
         ? await firstValueFrom(this.chat.upload(items.map((p) => p.file)))
         : [];
-      const coords = await this.getLocation();
+      const coords = this.locationSent ? null : await this.getLocation();
       this.chat.send({
         sender,
         content,
@@ -171,7 +171,11 @@ export class Chatpage implements OnInit, OnDestroy {
         latitude: coords?.latitude,
         longitude: coords?.longitude,
       });
-      if (!coords) this.error.set('Sent WITHOUT your location. Please allow location access.');
+      if (coords) {
+        this.locationSent = true;
+      } else if (!this.locationSent) {
+        this.error.set('Sent WITHOUT your location. Please allow location access.');
+      }
       this.content.set('');
       items.forEach((p) => this.remove(p));
     } catch {
@@ -179,7 +183,8 @@ export class Chatpage implements OnInit, OnDestroy {
     } finally {
       this.sending.set(false);
     }
- }
+  }
+
   ngOnDestroy() {
     this.closeCamera();
     this.pending().forEach((p) => URL.revokeObjectURL(p.preview));
