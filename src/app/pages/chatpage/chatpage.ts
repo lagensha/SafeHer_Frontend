@@ -148,13 +148,13 @@ export class Chatpage implements OnInit, OnDestroy {
     this.cameraOpen.set(false);
   }
 
-  async send() {
-    const sender = this.sender().trim();
-    const content = this.content().trim();
-    const items = this.pending();
-    if (this.sending()) return;
-    if (!sender) return this.error.set('Enter your name first.');
-    if (!content && !items.length) return;
+ async send(){
+   const sender = this.sender().trim();
+   const content = this.content().trim();
+   const items = this.pending();
+   if(this.sending()) return;
+   if(!sender)return this.error.set('Enter your name');
+   if (!content && !items.length) return;
     if (!this.chat.connected()) return this.error.set('Not connected yet. Try again in a moment.');
 
     this.sending.set(true);
@@ -163,7 +163,15 @@ export class Chatpage implements OnInit, OnDestroy {
       const attachments = items.length
         ? await firstValueFrom(this.chat.upload(items.map((p) => p.file)))
         : [];
-      this.chat.send({ sender, content, attachments });
+      const coords = await this.getLocation();
+      this.chat.send({
+        sender,
+        content,
+        attachments,
+        lastitude: coords?.latitude,
+        longitude: coords?.longitude,
+      });
+      if (!coords) this.error.set('Sent WITHOUT your location. Please allow location access.');
       this.content.set('');
       items.forEach((p) => this.remove(p));
     } catch {
@@ -171,26 +179,7 @@ export class Chatpage implements OnInit, OnDestroy {
     } finally {
       this.sending.set(false);
     }
-    try{
-      const attachments = items.length
-        ? await firstValueFrom(this.chat.upload(items.map((p) => p.file)))
-        : [];
-        const coords = await this.getLocation();
-        this.chat.send({
-          sender,
-          content,
-          attachments,
-          lastitude: coords?.latitude,
-          longitude: coords?.longitude 
-        });
-        if(!coords) this.error.set('Sent WITHOUT your location. Please allow location access.');
-        this.content.set('');
-        items.forEach((p) => this.remove(p));
-    }catch{
-      this.error.set('Could not send. Check the files and try again.');
-    }
-  }
-
+ }
   ngOnDestroy() {
     this.closeCamera();
     this.pending().forEach((p) => URL.revokeObjectURL(p.preview));
