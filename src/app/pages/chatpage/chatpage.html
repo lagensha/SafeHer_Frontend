@@ -67,7 +67,15 @@
                 }
               </div>
             }
-            @if (m.content) { <div class="sf-bubble-text">{{ m.content }}</div> }
+            @if (m.content) { 
+              <div class="sf-bubble-text">{{ m.content }}</div> }
+            @if(m.latitude != null && m.longitude != null){
+              <a target="blank" rel="noopener" style="color: inherit"
+                href="https://www.google.com/maps/search/?api=1&query={{ m.latitude }},{{ m.longitude }}"
+                >
+                <i class="bi bi-geo-alt"></i> View location
+              </a>
+            }
           </div>
         </div>
       } @empty {
