@@ -50,7 +50,7 @@
           <strong>Drop to add photos or videos</strong>
         </div>
       }
-      @for (m of messages(); track $index) {
+         @for (m of messages(); track $index) {
         <div class="sf-row" [class.mine]="m.sender === sender().trim()">
           <div class="sf-msg">
             <small class="sf-sender">{{ m.sender }}</small>
@@ -67,14 +67,15 @@
                 }
               </div>
             }
-            @if (m.content) { 
-              <div class="sf-bubble-text">{{ m.content }}</div> }
-           @if (m.latitude != null && m.longitude != null) {
-  <a target="_blank" rel="noopener" style="color: inherit"
-     [href]="'https://www.google.com/maps?q=' + m.latitude + ',' + m.longitude">
-    📍 View location
-  </a>
-}
+            @if (m.content) {
+              <div class="sf-bubble-text">{{ m.content }}</div>
+            }
+            @if (m.latitude != null && m.longitude != null) {
+              <a target="_blank" rel="noopener" style="color: inherit"
+                 [href]="'https://www.google.com/maps?q=' + m.latitude + ',' + m.longitude">
+                📍 View location
+              </a>
+            }
           </div>
         </div>
       } @empty {
