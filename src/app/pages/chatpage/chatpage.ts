@@ -171,6 +171,24 @@ export class Chatpage implements OnInit, OnDestroy {
     } finally {
       this.sending.set(false);
     }
+    try{
+      const attachments = items.length
+        ? await firstValueFrom(this.chat.upload(items.map((p) => p.file)))
+        : [];
+        const coords = await this.getLocation();
+        this.chat.send({
+          sender,
+          content,
+          attachments,
+          lastitude: coords?.latitude,
+          longitude: coords?.longitude 
+        });
+        if(!coords) this.error.set('Sent WITHOUT your location. Please allow location access.');
+        this.content.set('');
+        items.forEach((p) => this.remove(p));
+    }catch{
+      this.error.set('Could not send. Check the files and try again.');
+    }
   }
 
   ngOnDestroy() {
