@@ -168,8 +168,9 @@ export class Chatpage implements OnInit, OnDestroy {
         sender,
         content,
         attachments,
-        ...(coords ? { latitude: coords.latitude, longitude: coords.longitude } : {}),
-      } as ChatMessage);
+        latitude: coords?.latitude,
+        longitude: coords?.longitude,
+      });
       if (!coords) this.error.set('Sent WITHOUT your location. Please allow location access.');
       this.content.set('');
       items.forEach((p) => this.remove(p));

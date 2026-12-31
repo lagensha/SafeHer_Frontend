@@ -12,7 +12,7 @@ export interface ChatMessage {
   sender: string;
   content: string;
   attachments?: Attachment[];
-  lastitude?: number;
+  latitude?: number;
   longitude?: number;
 }
 
