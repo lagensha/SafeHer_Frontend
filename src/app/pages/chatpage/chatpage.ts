@@ -120,11 +120,14 @@ export class Chatpage implements OnInit, OnDestroy {
         audio: false,
       });
       this.error.set('');
-      this.videoRef.nativeElement.srcObject = this.stream;
       this.cameraOpen.set(true);
-    } catch {
-      this.error.set('Camera is blocked or not available. Check browser permissions.');
-    }
+      afterNextRender(() => {
+        this.videoRef.nativeElement.srcObject = this.stream!;
+      },{injector: this.injector});
+      } catch (err){
+        console.error(err);
+        this.error.set('Could not access the camera. Please check your permissions.');
+      }
   }
 
   capturePhoto() {
