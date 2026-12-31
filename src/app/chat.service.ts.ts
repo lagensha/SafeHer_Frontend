@@ -12,6 +12,8 @@ export interface ChatMessage {
   sender: string;
   content: string;
   attachments?: Attachment[];
+  lastitude?: number;
+  longitude?: number;
 }
 
 @Injectable({ providedIn: 'root' })
